@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Forex Scanner">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Forex Intraday Scanner</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--panel2:#1a2940;--line:#293951;--text:#edf3fb;--muted:#91a2ba;--green:#32d296;--red:#ff6b78;--blue:#77aaff;--amber:#f5c66b}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#101827,#0b1220 40%);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 14px calc(24px + env(safe-area-inset-bottom))}
+header{padding:18px 2px 14px;display:flex;justify-content:space-between;align-items:center}h1{font-size:21px;margin:0;font-weight:800;letter-spacing:.2px}.sub{color:var(--muted);font-size:12px;margin-top:4px}.pill{border:1px solid var(--line);border-radius:99px;padding:6px 10px;color:var(--green);font-size:11px}
+.card{background:rgba(19,30,48,.96);border:1px solid var(--line);border-radius:17px;padding:15px;margin:10px 0;box-shadow:0 10px 30px #0002}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.muted{color:var(--muted)}.tiny{font-size:11px;color:var(--muted)}.big{font-size:26px;font-weight:800;letter-spacing:-.7px}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.stat{background:var(--panel2);padding:12px;border-radius:12px}.stat strong{display:block;font-size:19px;margin-top:4px}
+button,input,select{font:inherit}button{border:0;border-radius:12px;padding:13px 15px;font-weight:750;background:#3978df;color:white;cursor:pointer}button.secondary{background:var(--panel2);border:1px solid var(--line);color:var(--text)}button:disabled{opacity:.5}
+input,select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0d1727;color:var(--text);margin-top:6px}
+label{font-size:12px;color:var(--muted);display:block;margin:10px 0 0}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.signal{border:1px solid var(--line);border-radius:13px;padding:13px;margin-top:10px;background:#101b2c}.buy{color:var(--green)}.sell{color:var(--red)}.wait{color:var(--amber)}
+.signal h3{margin:0;font-size:17px}.tag{font-size:11px;border-radius:7px;padding:4px 7px;background:#23334a}
+.levels{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:12px}.level{background:#1a2940;padding:9px;border-radius:9px}.level b{display:block;margin-top:4px;font-size:13px}
+hr{border:0;border-top:1px solid var(--line);margin:14px 0}.foot{font-size:11px;line-height:1.5;color:var(--muted);padding:6px 2px 20px}
+#status{font-size:12px;color:var(--muted);line-height:1.5;margin-top:10px}.hidden{display:none!important}.bar{height:6px;border-radius:8px;background:#26364d;overflow:hidden;margin-top:7px}.bar span{display:block;height:100%;background:var(--blue)}
+details summary{font-weight:700;cursor:pointer}.actions{display:flex;gap:8px}.actions button{flex:1}
+</style>
+</head>
+<body>
+<header><div><h1>FOREX INTRADAY SCANNER</h1><div class="sub">M5 · M15 · H1 | Semi-automatico</div></div><span class="pill">Rischio 1%</span></header>
+
+<section class="card">
+ <div class="row"><b>Dashboard</b><span class="tiny" id="lastUpdate">Dati non aggiornati</span></div>
+ <div class="stats" style="margin-top:12px">
+  <div class="stat"><span class="tiny">Coppie monitorate</span><strong id="pairCount">4</strong></div>
+  <div class="stat"><span class="tiny">Segnali operativi</span><strong id="signalCount">—</strong></div>
+ </div>
+ <button id="scanBtn" style="width:100%;margin-top:13px">ANALIZZA MERCATO</button>
+ <div id="status">Inserisci la tua API key nelle impostazioni. Nessun ordine viene inviato automaticamente.</div>
+</section>
+
+<section class="card">
+ <div class="row"><b>Opportunità operative</b><span class="tiny">Conferma manuale su MT5</span></div>
+ <div id="results"><p class="muted" style="font-size:13px">Avvia un'analisi per visualizzare i segnali. Se i timeframe non sono allineati, il sistema mostrerà ATTENDI.</p></div>
+</section>
+
+<section class="card">
+ <details open>
+  <summary>Impostazioni</summary>
+  <label>API key Twelve Data
+   <input id="apiKey" type="password" placeholder="Inserisci la tua API key" autocomplete="off">
+  </label>
+  <div class="grid2">
+   <label>Capitale conto
+    <input id="balance" type="number" min="0" step="100" value="5000">
+   </label>
+   <label>Valuta conto
+    <select id="currency"><option value="EUR" selected>EUR</option><option value="USD">USD</option></select>
+   </label>
+  </div>
+  <label>Frequenza aggiornamento manuale
+   <select id="frequency"><option value="manual">Solo quando premo Analizza</option><option value="15">Ogni 15 minuti mentre l'app è aperta</option></select>
+  </label>
+  <p class="tiny">Per contenere il consumo del piano gratuito, la versione iniziale usa 4 coppie e scarica le candele M5; M15 e H1 vengono ricostruiti localmente. La chiave resta nella sessione del browser e non viene inviata a noi.</p>
+  <button class="secondary" id="saveBtn" style="width:100%;margin-top:12px">SALVA IMPOSTAZIONI</button>
+ </details>
+</section>
+<div class="foot">
+ <b>Nota:</b> questa è una versione iniziale di analisi e supporto decisionale, non una garanzia di rendimento. I segnali sono filtri tecnici sperimentali e vanno verificati in demo. Lo Stop Loss può subire slippage e gap. Il rischio dell'1% è un limite pianificato, non garantito.
+ <br><br>Questa app non trasmette ordini a MT5: prepara i livelli da inserire manualmente nell'app MetaTrader 5. Non inserire qui password MT5 o credenziali del broker.
+</div>
+<script>
+const PAIRS=["EUR/USD","GBP/USD","AUD/USD","NZD/USD"];
+const $=id=>document.getElementById(id);
+let timer=null, lastSignals=[];
+function setStatus(s){$("status").textContent=s}
+function ema(values,period){let k=2/(period+1),out=[],v=values[0];for(let i=0;i<values.length;i++){v=i===0?values[i]:values[i]*k+v*(1-k);out.push(v)}return out}
+function rsi(values,p=14){if(values.length<p+1)return 50;let gains=0,loss=0;for(let i=values.length-p;i<values.length;i++){let d=values[i]-values[i-1];if(d>0)gains+=d;else loss-=d}if(loss===0)return 100;return 100-100/(1+gains/loss)}
+function atr(c,p=14){if(c.length<p+1)return 0;let tr=[];for(let i=1;i<c.length;i++)tr.push(Math.max(c[i].high-c[i].low,Math.abs(c[i].high-c[i-1].close),Math.abs(c[i].low-c[i-1].close)));return tr.slice(-p).reduce((a,b)=>a+b,0)/Math.min(p,tr.length)}
+function macdHist(v){let a=ema(v,12),b=ema(v,26),m=a.map((x,i)=>x-b[i]),sig=ema(m,9);return m[m.length-1]-sig[sig.length-1]}
+function aggregate(c,n){const span=n*5*60*1000,buckets=new Map();for(const x of c){const t=Date.parse(x.datetime.replace(" ","T")+"Z");if(!Number.isFinite(t))continue;const key=Math.floor(t/span)*span;let b=buckets.get(key);if(!b)b={open:x.open,high:x.high,low:x.low,close:x.close,datetime:new Date(key).toISOString()};else{b.high=Math.max(b.high,x.high);b.low=Math.min(b.low,x.low);b.close=x.close}buckets.set(key,b)}const now=Date.now();return [...buckets.entries()].filter(([k])=>k+span<=now).sort((a,b)=>a[0]-b[0]).map(x=>x[1])}
+async function candles(pair,key){
+ const url=`https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(pair)}&interval=5min&outputsize=2500&order=asc&timezone=UTC&apikey=${encodeURIComponent(key)}`;
+ const res=await fetch(url);if(!res.ok)throw new Error(`HTTP ${res.status}`);
+ const j=await res.json();if(j.status==="error"||!j.values)throw new Error(j.message||"Risposta dati non valida");
+ return j.values.map(x=>({datetime:x.datetime,open:+x.open,high:+x.high,low:+x.low,close:+x.close})).filter(x=>Number.isFinite(x.close));
+}
+function analyze(pair,c){
+ const m5=c.slice(-240),m15=aggregate(c,3).slice(-180),h1=aggregate(c,12).slice(-180);
+ if(m5.length<60||m15.length<50||h1.length<50)return {pair,side:"WAIT",reason:"Storico insufficiente per i tre timeframe."};
+ const close=x=>x.map(z=>z.close);
+ const h1c=close(h1),m15c=close(m15),m5c=close(m5);
+ const h1up=ema(h1c,20).at(-1)>ema(h1c,50).at(-1),m15up=ema(m15c,20).at(-1)>ema(m15c,50).at(-1);
+ const h1dn=ema(h1c,20).at(-1)<ema(h1c,50).at(-1),m15dn=ema(m15c,20).at(-1)<ema(m15c,50).at(-1);
+ const r=rsi(m5c),mh=macdHist(m5c),e20=ema(m5c,20).at(-1),price=m5c.at(-1),a=atr(m5,14);
+ let side="WAIT",reason="Timeframe non allineati o condizioni d'ingresso non confermate.";
+ if(h1up&&m15up&&price>e20&&r>=52&&r<=70&&mh>0)side="BUY";
+ if(h1dn&&m15dn&&price<e20&&r<=48&&r>=30&&mh<0)side="SELL";
+ let sl=side==="BUY"?price-1.5*a:price+1.5*a,tp=side==="BUY"?price+3*a:price-3*a;
+ return {pair,side,price,sl,tp,r,atr:a,reason:side==="WAIT"?reason:"Trend H1 e M15 allineati; momentum M5 confermato.",time:m5.at(-1).datetime};
+}
+function fmt(pair,n){let digits=pair.includes("JPY")?3:5;return Number(n).toFixed(digits)}
+function render(items){
+ lastSignals=items;let valid=items.filter(x=>x.side!=="WAIT");$("signalCount").textContent=valid.length;
+ $("results").innerHTML=items.map(x=>{
+  if(x.side==="WAIT")return `<div class="signal"><div class="row"><h3>${x.pair}</h3><span class="tag wait">ATTENDI</span></div><p class="tiny">${x.reason}</p></div>`;
+  const riskPct=+$("balance").value*.01;
+  return `<div class="signal"><div class="row"><h3>${x.pair}</h3><span class="tag ${x.side==="BUY"?"buy":"sell"}">${x.side}</span></div>
+   <div class="big ${x.side==="BUY"?"buy":"sell"}">${fmt(x.pair,x.price)}</div>
+   <div class="tiny">${x.reason} · RSI ${x.r.toFixed(1)}</div>
+   <div class="levels"><div class="level"><span class="tiny">STOP LOSS</span><b>${fmt(x.pair,x.sl)}</b></div><div class="level"><span class="tiny">TAKE PROFIT</span><b>${fmt(x.pair,x.tp)}</b></div><div class="level"><span class="tiny">RISCHIO 1%</span><b>${riskPct.toFixed(2)} ${$("currency").value}</b></div></div>
+   <p class="tiny">Distanza SL: ${(Math.abs(x.price-x.sl)).toFixed(x.pair.includes("JPY")?3:5)} · R:R 1:2</p>
+   <label>Valore di 1 pip per 1 lotto standard (in ${$("currency").value}), da verificare nelle specifiche Vantage
+    <input id="pip-${x.pair.replace('/','')}" type="number" min="0" step="0.01" placeholder="Inserisci valore pip in ${$("currency").value}">
+   </label>
+   <div class="row" style="margin-top:10px"><span class="tiny" id="lot-${x.pair.replace('/','')}">Lotto non ancora calcolato</span><button class="secondary" onclick="calcLot('${x.pair}')">CALCOLA LOTTO</button></div>
+   <div class="actions" style="margin-top:10px"><button class="secondary" onclick="copySignal('${x.pair}')">COPIA PROPOSTA</button></div></div>`;
+ }).join("");
+}
+window.calcLot=pair=>{
+ const x=lastSignals.find(z=>z.pair===pair);
+ const key=pair.replace('/','');
+ const pipValue=Number(document.getElementById('pip-'+key)?.value);
+ const balance=Number($("balance").value);
+ const riskMoney=balance*0.01;
+ if(!Number.isFinite(pipValue)||pipValue<=0){setStatus("Inserisci il valore monetario di 1 pip per 1 lotto standard, espresso in valuta conto e verificato nelle specifiche del simbolo Vantage.");return}
+ if(!Number.isFinite(balance)||balance<=0){setStatus("Inserisci un capitale valido.");return}
+ const pipSize=pair.includes("JPY")?0.01:0.0001;
+ const slPips=Math.abs(x.price-x.sl)/pipSize;
+ const raw=riskMoney/(slPips*pipValue);
+ const lot=Math.floor(raw/0.01)*0.01;
+ const el=document.getElementById('lot-'+key);
+ if(el)el.textContent=`Lotto indicativo: ${lot.toFixed(2)} | rischio pianificato ≤ ${riskMoney.toFixed(2)} ${$("currency").value}`;
+ if(lot<0.01)setStatus("Il lotto calcolato è inferiore al minimo ipotizzato di 0,01: verifica volume minimo e specifiche del simbolo.");
+};
+window.copySignal=async pair=>{let x=lastSignals.find(z=>z.pair===pair);let t=`${x.pair} ${x.side}\nIngresso indicativo: ${fmt(x.pair,x.price)}\nStop Loss: ${fmt(x.pair,x.sl)}\nTake Profit: ${fmt(x.pair,x.tp)}\nRischio pianificato: 1% del conto\nVerificare spread, lotto e quotazione su MT5.`;try{await navigator.clipboard.writeText(t);setStatus("Proposta copiata. Verifica i prezzi aggiornati e inserisci manualmente l'ordine in MT5.")}catch(e){setStatus(t)}};
+async function scan(){
+ const key=$("apiKey").value.trim();if(!key){setStatus("Inserisci prima la API key Twelve Data.");return}
+ $("scanBtn").disabled=true;setStatus("Download delle candele M5 e calcolo degli indicatori…");
+ try{
+  let out=[];for(let i=0;i<PAIRS.length;i++){setStatus(`Analisi ${PAIRS[i]} (${i+1}/${PAIRS.length})…`);let c=await candles(PAIRS[i],key);out.push(analyze(PAIRS[i],c))}
+  render(out);$("lastUpdate").textContent="Aggiornato "+new Date().toLocaleTimeString("it-IT");setStatus("Analisi completata. Segnali da verificare su MT5; nessun ordine è stato inviato.");
+ }catch(e){setStatus("Errore dati: "+e.message+". Controlla API key, quota e connessione.");}
+ finally{$("scanBtn").disabled=false}
+}
+$("scanBtn").addEventListener("click",scan);
+$("saveBtn").addEventListener("click",()=>{sessionStorage.setItem("td_key",$("apiKey").value.trim());sessionStorage.setItem("balance",$("balance").value);sessionStorage.setItem("currency",$("currency").value);sessionStorage.setItem("frequency",$("frequency").value);setStatus("Impostazioni salvate per questa sessione del browser.")});
+$("apiKey").value=sessionStorage.getItem("td_key")||"";
+$("balance").value=sessionStorage.getItem("balance")||"5000";
+$("currency").value=sessionStorage.getItem("currency")||"EUR";
+$("frequency").value=sessionStorage.getItem("frequency")||"manual";
+$("frequency").addEventListener("change",()=>{if(timer)clearInterval(timer);timer=null;if($("frequency").value==="15"){timer=setInterval(()=>{if(document.visibilityState==="visible")scan()},900000);setStatus("Aggiornamento ogni 15 minuti mentre l'app resta aperta.")}});
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+</script>
+</body></html>
